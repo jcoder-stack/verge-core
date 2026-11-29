@@ -318,6 +318,19 @@ test("inheritProxyServerNameserver: 过滤后为空则回退", () => {
   assert.deepEqual(inheritProxyServerNameserver(src, FALLBACK), FALLBACK);
 });
 
+test("inheritProxyServerNameserver: 丢弃指向本机的条目（订阅自身 dns.listen），回退订阅 nameserver", () => {
+  // 实测 MESL：proxy-server-nameserver 指向自家 dns.listen 127.0.0.1:7874，
+  // 本配置把 listen 改成 1053 后该地址无人监听，全部节点解析失败。
+  const src = {
+    listen: "0.0.0.0:7874",
+    "proxy-server-nameserver": ["udp://127.0.0.1:7874"],
+    nameserver: ["https://zone.rlose.com:39933/api-query", "https://radar.rlose.com/api-query"],
+  };
+  assert.deepEqual(inheritProxyServerNameserver(src, FALLBACK), src.nameserver);
+  const loops = { nameserver: ["127.0.0.1:53", "udp://localhost:7874", "tcp://[::1]:53", "https://127.0.0.1/dns-query", "127.8.8.8"] };
+  assert.deepEqual(inheritProxyServerNameserver(loops, FALLBACK), FALLBACK);
+});
+
 test("inheritProxyServerNameserver: 自包含，可经 toString 内联到脚本", () => {
   const fn = new Function(`${inheritProxyServerNameserver.toString()}; return inheritProxyServerNameserver;`)();
   const src = { nameserver: ["https://zone.rlose.com:39933/api-query"] };
