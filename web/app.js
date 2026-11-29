@@ -318,10 +318,18 @@ function collectGeneratePayload() {
 
   // 3) AI 出口规则
   const aiTarget = $("aiTarget").value.trim();
-  const aiDomains = $("aiDomains").value
+  const typedDomains = $("aiDomains").value
     .split(/\r?\n/)
     .map((s) => s.trim())
     .filter((s) => s && !s.startsWith("#"));
+  // 三大平台保底：以预填内容为准补回缺失规则（浏览器刷新会恢复被删减过的旧内容）
+  const platformFix = window.VergeAIPlatforms
+    ? window.VergeAIPlatforms.ensurePlatformRules(typedDomains, $("aiDomains").defaultValue)
+    : { lines: typedDomains, restored: [] };
+  const aiDomains = platformFix.lines;
+  const localNotices = platformFix.restored.length > 0
+    ? ["已自动补回 AI 平台规则：" + platformFix.restored.map((r) => `${r.name} ${r.count} 条`).join("、")]
+    : [];
   // AI 规则集逐行解析。无效行不静默丢弃：预填的那行是合法的，所以被判无效的行必定是
   // 用户自己填的 —— 他确实想要它生效，报错让他改对，好过默默扔掉后配置里查无此规则。
   const aiProviders = [];
@@ -400,6 +408,7 @@ function collectGeneratePayload() {
     : [];
 
   return {
+    notices: localNotices,
     body: {
       yaml: state.yaml,
       relay: { name: relayName, type: relayType, proxies: selected },
@@ -435,7 +444,7 @@ $("btnGen").addEventListener("click", async () => {
     state.outYaml = out;
     state.outFormat = format;
     $("outYaml").textContent = out;
-    const notices = (data.notices || []).join("；");
+    const notices = (collected.notices || []).concat(data.notices || []).join("；");
     setStatus("genStatus", `生成成功 [${format}] (${out.length} 字节)` + (notices ? ` —— ${notices}` : ""), notices ? "warn" : "ok");
     $("btnDownload").disabled = false;
     $("btnCopy").disabled = false;
@@ -469,7 +478,7 @@ $("btnExportClashMi").addEventListener("click", async () => {
     a.click();
     URL.revokeObjectURL(url);
 
-    const notices = (data.notices || []).join("；");
+    const notices = (collected.notices || []).concat(data.notices || []).join("；");
     setStatus("genStatus", `已导出 ClashMi YAML (${out.length} 字节)` + (notices ? ` —— ${notices}` : ""), notices ? "warn" : "ok");
   } catch (e) {
     setStatus("genStatus", "导出失败: " + e.message, "err");

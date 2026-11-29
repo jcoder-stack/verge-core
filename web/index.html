@@ -158,7 +158,7 @@
           <div class="hint">默认勾选。上面的「出口目标」留空即自动走本组；组内成员：<strong>直连住宅</strong>（默认）/ <strong>住宅节点</strong>，在客户端该组里切换即可在直连↔中转间换。只有当至少有一个直连或中转住宅时才会生成本组；若未勾选本组，AI 规则会自动回退到已配置的那一种住宅出口。两种住宅都没有时，AI 规则不写入，生成仍会成功并给出提示。</div>
 
           <label style="margin-top:10px">AI 规则列表（每行一条，支持完整 Clash 规则前缀；裸域名默认按 <code>DOMAIN-SUFFIX</code> 处理）</label>
-          <textarea id="aiDomains" rows="20" title="AI 规则列表"># ===== 自检（与 AI 完全同链路，用来核对出口与 DNS）=====
+          <textarea id="aiDomains" rows="20" title="AI 规则列表" autocomplete="off"># ===== 自检（与 AI 完全同链路，用来核对出口与 DNS）=====
 # 出口 IP：https://www.cloudflare.com/cdn-cgi/trace → ip= / loc=
 #          https://speed.cloudflare.com/meta       → JSON，含 IP 与机房
 DOMAIN,cloudflare.com
@@ -451,6 +451,7 @@ GEOSITE,category-ntp</textarea>
 </main>
 
 <script src="./node-filter.js"></script>
+<script src="./ai-platforms.js"></script>
 <script src="transport.js"></script>
 <script src="./app.js"></script>
 </body>
