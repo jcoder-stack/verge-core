@@ -647,3 +647,73 @@ PRIVACY_PATHS.forEach(([name, run]) => {
     [off, none].forEach((r) => assert.ok(Array.from(r.dns.nameserver).every((x) => x.endsWith("#RULES"))));
   });
 });
+
+// ---- Google 全部服务走 AI 出口 ----
+
+const GOOGLE_SRC = {
+  proxies: [{ name: "vps1", type: "socks5", server: "v", port: 1 }],
+  "proxy-groups": [
+    { name: "广告拦截", type: "select", proxies: ["REJECT", "DIRECT"] },
+    { name: "国外媒体", type: "select", proxies: ["vps1"] },
+    { name: "兜底", type: "select", proxies: ["vps1"] },
+  ],
+  rules: [
+    "DOMAIN-SUFFIX,ads.google.com,广告拦截",
+    "DOMAIN-SUFFIX,mtalk.google.com,DIRECT",
+    "DOMAIN-KEYWORD,youtube,国外媒体",
+    "DOMAIN-SUFFIX,youtube.com,国外媒体",
+    "MATCH,兜底",
+  ],
+};
+
+// 简易规则匹配：只覆盖测试用到的类型，按顺序返回第一条命中的目标
+function routeOf(rules, host) {
+  for (const r of rules) {
+    const [t, m, x] = r.split(",");
+    if (t === "DOMAIN" && host === m) return x;
+    if (t === "DOMAIN-SUFFIX" && (host === m || host.endsWith("." + m))) return x;
+    if (t === "DOMAIN-KEYWORD" && host.includes(m)) return x;
+    if (t === "MATCH") return m;
+  }
+  return "";
+}
+
+const GOOGLE_PATHS = [
+  ["buildYaml", (o) => yaml.load(buildYaml({ srcYaml: yaml.dump(GOOGLE_SRC), ...o }))],
+  ["buildOverrideScript", (o) => vmRunHook(buildOverrideScript(o), JSON.parse(JSON.stringify(GOOGLE_SRC)))],
+];
+
+GOOGLE_PATHS.forEach(([name, run]) => {
+  test(`${name}: googleAll 让 Google 服务走 AI 出口，大流量与广告按订阅原规则`, () => {
+    const rules = Array.from(run(privacyOpts({ googleAll: true, portMappings: [] })).rules);
+    const expect = {
+      "claude.ai": "AI 总出口",
+      "mail.google.com": "AI 总出口",
+      "www.googleapis.com": "AI 总出口",
+      "fonts.gstatic.com": "AI 总出口",
+      "gemini.google": "AI 总出口",
+      "mtalk.google.com": "AI 总出口", // 订阅的直连不保留
+      "ads.google.com": "广告拦截", // 订阅的拦截保留
+      "dl.google.com": "兜底", // 大流量：订阅无专门规则 → MATCH
+      "youtubei.googleapis.com": "国外媒体", // 大流量：按订阅 KEYWORD 规则
+      "www.youtube.com": "国外媒体", // 不在 Google 后缀表内，照旧
+      "rr1.googlevideo.com": "兜底",
+    };
+    Object.entries(expect).forEach(([h, t]) => assert.strictEqual(routeOf(rules, h), t, h));
+    // AI 规则排在 Google 规则之前
+    assert.ok(rules.indexOf("DOMAIN-SUFFIX,claude.ai,AI 总出口") < rules.indexOf("DOMAIN-SUFFIX,google.com,AI 总出口"));
+  });
+
+  test(`${name}: 未勾选或无 AI 规则时不写 Google 规则`, () => {
+    const off = Array.from(run(privacyOpts({ portMappings: [] })).rules);
+    const noAI = Array.from(run(privacyOpts({ googleAll: true, aiRules: null, portMappings: [] })).rules);
+    [off, noAI].forEach((r) => assert.ok(!r.includes("DOMAIN-SUFFIX,google.com,AI 总出口")));
+  });
+});
+
+test("buildOverrideScript: 未勾选 googleAll 时脚本不内嵌 Google 规则函数", () => {
+  const off = buildOverrideScript(privacyOpts({}));
+  const on = buildOverrideScript(privacyOpts({ googleAll: true }));
+  assert.ok(!off.includes("function buildGoogleAllRules"));
+  assert.ok(on.includes("function buildGoogleAllRules"));
+});

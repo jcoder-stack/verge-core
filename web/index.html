@@ -337,6 +337,12 @@ GEOSITE,category-ntp</textarea>
           <div class="hint">会生成 <code>rule-providers</code> 条目并前置 <code>RULE-SET,&lt;name&gt;,&lt;target&gt;</code> 规则。behavior 默认 <code>classical</code>，interval 默认 <code>259200</code>(3天)，type 固定 <code>http</code>。留空=不生成。</div>
 
           <label class="ck" style="margin-top:10px">
+            <input type="checkbox" id="googleAll" />
+            Google 全部服务也走 AI 出口（大流量除外）
+          </label>
+          <div class="hint">勾选后搜索、登录、Gmail、Drive、Maps、<code>googleapis.com</code>、<code>gstatic.com</code> 等 Google 域名都走 AI 出口，同一个 Google 账号只露出住宅 IP。<strong>不进住宅</strong>：YouTube（含视频流 <code>googlevideo.com</code>）、Chrome / Android 下载（<code>dl.google.com</code>、<code>gvt1.com</code>）、Drive 文件下载，这些照旧按订阅规则走。订阅里的 Google 广告拦截规则保留；直连规则不保留，避免向 Google 暴露本地 IP。<strong>代价</strong>：住宅流量会增加，住宅断线时 Google 服务也会受影响。</div>
+
+          <label class="ck" style="margin-top:10px">
             <input type="checkbox" id="dnsAntiLeak" checked />
             DNS 防泄漏（fake-ip + 全加密 DoH + respect-rules + sniffer）
           </label>

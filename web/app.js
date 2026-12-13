@@ -423,6 +423,7 @@ function collectGeneratePayload() {
       dnsTun: $("dnsTun") ? $("dnsTun").checked : false,
       dnsViaAiExit: $("dnsViaAiExit") ? $("dnsViaAiExit").checked : false,
       stunGuard: $("stunGuard") ? $("stunGuard").checked : false,
+      googleAll: $("googleAll") ? $("googleAll").checked : false,
       // 留空 = 不传 = 用内置默认收敛表
       ...(dnsPolicyCollapse.length > 0 ? { dnsPolicyCollapse } : {}),
       portMappings,
